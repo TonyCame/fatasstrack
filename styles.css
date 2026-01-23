@@ -267,43 +267,45 @@ nav {
     box-shadow: 0 0 8px rgba(74, 106, 139, 0.3);
 }
 
-/* Daily Totals Card */
+/* Dashboard Daily Totals - Chrome/silver style like Total Nutrition */
 .daily-totals-card {
-    border-color: var(--chrome-mid);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        0 4px 20px rgba(0, 0, 0, 0.5),
-        0 0 15px rgba(192, 192, 192, 0.1);
+    background: var(--bg-primary);
+    border: 1px solid var(--chrome-mid);
+    border-radius: 2px;
+    padding: var(--space-md);
+    box-shadow: 0 0 8px rgba(192, 192, 192, 0.15);
+}
+
+.daily-totals-card h3 {
+    font-size: var(--text-xs);
+    color: var(--chrome-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: var(--space-sm);
 }
 
 .daily-totals-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-md);
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-sm);
 }
 
 .total-item {
     text-align: center;
-    padding: var(--space-md);
-    background: var(--bg-primary);
-    border: 1px solid #333333;
-    border-radius: 2px;
 }
 
 .total-label {
     font-size: var(--text-xs);
-    color: var(--text-secondary);
+    color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
     display: block;
-    margin-bottom: var(--space-xs);
 }
 
 .total-value {
     font-family: var(--font-mono);
-    font-size: var(--text-lg);
     font-weight: 500;
-    color: var(--chrome-light);
+    font-size: var(--text-sm);
 }
 
 /* Recent entries */
@@ -349,29 +351,62 @@ nav {
     margin-bottom: var(--space-lg);
 }
 
+/* Food Entry Form Rows - equal widths */
 .search-name-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-md);
+    width: 100%;
 }
 
-.search-group, .name-group {
-    flex: 1;
+.search-name-row .form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.search-name-row input {
+    height: 44px;
+}
+
+.search-group .search-container {
+    margin-bottom: 0;
+}
+
+.search-group #food-search {
+    height: 44px;
 }
 
 .quantity-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr auto;
+    grid-template-columns: 1fr 1fr 1fr 100px;
     gap: var(--space-md);
+    width: 100%;
 }
 
-.time-group {
-    width: 100px;
+.quantity-row input,
+.quantity-row select {
+    height: 44px;
 }
 
 .time-input {
-    width: 100px;
+    width: 100%;
     text-align: center;
+}
+
+/* Nutrition per 100g section - full width */
+.manual-nutrition-section {
+    width: 100%;
+}
+
+.nutrition-inputs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-md);
+    width: 100%;
+}
+
+.nutrition-inputs input {
+    height: 44px;
 }
 
 .btn-full-width {

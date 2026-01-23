@@ -503,12 +503,13 @@ class FatAssTracker {
         document.getElementById('calories-remaining').textContent =
             remaining >= 0 ? `${remaining} kcal remaining` : `${Math.abs(remaining)} kcal over`;
 
-        // Daily Totals (macros + sugar)
+        // Daily Totals (calories + macros + sugar)
         const totalCarbs = todayFood.reduce((sum, e) => sum + e.carbs, 0);
         const totalProtein = todayFood.reduce((sum, e) => sum + e.protein, 0);
         const totalFat = todayFood.reduce((sum, e) => sum + e.fat, 0);
         const totalSugar = todayFood.reduce((sum, e) => sum + (e.sugar || 0), 0);
 
+        document.getElementById('daily-calories').textContent = netCalories;
         document.getElementById('daily-carbs').textContent = Math.round(totalCarbs);
         document.getElementById('daily-protein').textContent = Math.round(totalProtein);
         document.getElementById('daily-fat').textContent = Math.round(totalFat);
