@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FatAssTrack - Nutrition Tracker</title>
+	<script src='https://js-de.sentry-cdn.com/b20fe3cd23ccc173e19c309955d3c754.min.js' crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>FatAssTrack</h1>
+            <nav>
+                <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+                <button class="nav-btn" data-view="food">Food Log</button>
+                <button class="nav-btn" data-view="hydration">Hydration</button>
+                <button class="nav-btn" data-view="weight">Weight</button>
+                <button class="nav-btn" data-view="workouts">Workouts</button>
+                <button class="nav-btn" data-view="settings">Settings</button>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Dashboard View -->
+            <section id="dashboard-view" class="view active">
+                <div class="dashboard-grid">
+                    <div class="dashboard-card calories-card">
+                        <h3>Calories Today</h3>
+                        <div class="calorie-display">
+                            <span id="calories-consumed">0</span>
+                            <span class="calorie-separator">/</span>
+                            <span id="calories-goal">2000</span>
+                            <span class="calorie-unit">kcal</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div id="calories-progress" class="progress-fill"></div>
+                        </div>
+                        <div id="calories-remaining" class="calories-remaining">2000 kcal remaining</div>
+                    </div>
+
+                    <div class="dashboard-card macros-card">
+                        <h3>Macros</h3>
+                        <div class="macros-grid">
+                            <div class="macro-item carbs">
+                                <div class="macro-label">Carbs</div>
+                                <div class="macro-value"><span id="macro-carbs">0</span>g</div>
+                            </div>
+                            <div class="macro-item protein">
+                                <div class="macro-label">Protein</div>
+                                <div class="macro-value"><span id="macro-protein">0</span>g</div>
+                            </div>
+                            <div class="macro-item fat">
+                                <div class="macro-label">Fat</div>
+                                <div class="macro-value"><span id="macro-fat">0</span>g</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card hydration-card">
+                        <h3>Hydration</h3>
+                        <div class="hydration-display">
+                            <span id="water-consumed">0</span>
+                            <span class="water-separator">/</span>
+                            <span id="water-goal">2000</span>
+                            <span class="water-unit">ml</span>
+                        </div>
+                        <div class="progress-bar water-progress">
+                            <div id="water-progress" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-card recent-card">
+                        <h3>Recent Entries</h3>
+                        <div id="recent-entries" class="recent-entries-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Food Log View -->
+            <section id="food-view" class="view">
+                <div class="food-log-container">
+                    <div class="food-entry-panel">
+                        <h2>Add Food Entry</h2>
+
+                        <div class="search-container">
+                            <input type="text" id="food-search" placeholder="Search for food..." autocomplete="off">
+                            <div id="search-results" class="search-results hidden"></div>
+                        </div>
+
+                        <form id="food-entry-form" class="food-form">
+                            <div class="form-group">
+                                <label for="food-name">Food Name</label>
+                                <input type="text" id="food-name" placeholder="Enter food name" required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="food-quantity">Quantity</label>
+                                    <input type="number" id="food-quantity" value="100" min="1" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="food-unit">Unit</label>
+                                    <select id="food-unit">
+                                        <option value="g" selected>grams (g)</option>
+                                        <option value="oz">ounces (oz)</option>
+                                        <option value="serving">serving</option>
+                                        <option value="ml">milliliters (ml)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="food-time">Time</label>
+                                <input type="time" id="food-time">
+                            </div>
+
+                            <div class="nutrition-preview" id="nutrition-preview">
+                                <h4>Nutrition (per serving)</h4>
+                                <div class="nutrition-grid">
+                                    <div class="nutrition-item">
+                                        <span class="nutrition-label">Calories</span>
+                                        <span class="nutrition-value"><span id="preview-calories">0</span> kcal</span>
+                                    </div>
+                                    <div class="nutrition-item">
+                                        <span class="nutrition-label">Carbs</span>
+                                        <span class="nutrition-value"><span id="preview-carbs">0</span>g</span>
+                                    </div>
+                                    <div class="nutrition-item">
+                                        <span class="nutrition-label">Protein</span>
+                                        <span class="nutrition-value"><span id="preview-protein">0</span>g</span>
+                                    </div>
+                                    <div class="nutrition-item">
+                                        <span class="nutrition-label">Fat</span>
+                                        <span class="nutrition-value"><span id="preview-fat">0</span>g</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <input type="hidden" id="food-calories-per-100">
+                            <input type="hidden" id="food-carbs-per-100">
+                            <input type="hidden" id="food-protein-per-100">
+                            <input type="hidden" id="food-fat-per-100">
+                            <input type="hidden" id="food-color-category" value="green">
+
+                            <button type="submit" class="btn-primary">Add Food Entry</button>
+                        </form>
+                    </div>
+
+                    <div class="food-list-panel">
+                        <div class="food-list-header">
+                            <h2>Today's Food</h2>
+                            <div class="daily-total">
+                                <span id="daily-calories-total">0</span> kcal
+                            </div>
+                        </div>
+                        <div id="food-entries-list" class="food-entries-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Hydration View -->
+            <section id="hydration-view" class="view">
+                <div class="hydration-container">
+                    <div class="hydration-tracker">
+                        <h2>Water Intake</h2>
+                        <div class="water-visual">
+                            <div class="water-bottle">
+                                <div id="water-fill" class="water-fill"></div>
+                            </div>
+                            <div class="water-stats">
+                                <div class="water-current">
+                                    <span id="hydration-current">0</span> ml
+                                </div>
+                                <div class="water-target">
+                                    of <span id="hydration-target">2000</span> ml
+                                </div>
+                            </div>
+                        </div>
+                        <div class="quick-add-buttons">
+                            <button class="water-btn" data-amount="250">+250ml</button>
+                            <button class="water-btn" data-amount="500">+500ml</button>
+                            <button class="water-btn" data-amount="1000">+1L</button>
+                        </div>
+                        <div class="custom-water">
+                            <input type="number" id="custom-water-amount" placeholder="Custom amount (ml)">
+                            <button id="add-custom-water" class="btn-secondary">Add</button>
+                        </div>
+                    </div>
+                    <div class="water-history">
+                        <h3>Today's Water Log</h3>
+                        <div id="water-entries-list" class="water-entries-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Weight View -->
+            <section id="weight-view" class="view">
+                <div class="weight-container">
+                    <div class="weight-input-panel">
+                        <h2>Log Weight</h2>
+                        <div class="weight-form">
+                            <div class="form-group">
+                                <label for="weight-value">Weight</label>
+                                <div class="weight-input-group">
+                                    <input type="number" id="weight-value" step="0.1" placeholder="70.0">
+                                    <select id="weight-unit">
+                                        <option value="kg" selected>kg</option>
+                                        <option value="lbs">lbs</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="weight-date">Date</label>
+                                <input type="date" id="weight-date">
+                            </div>
+                            <button id="log-weight-btn" class="btn-primary">Log Weight</button>
+                        </div>
+                    </div>
+                    <div class="weight-graph-panel">
+                        <h2>Weight History</h2>
+                        <canvas id="weight-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Workouts View -->
+            <section id="workouts-view" class="view">
+                <div class="workouts-container">
+                    <div class="workout-input-panel">
+                        <h2>Log Workout</h2>
+                        <form id="workout-form" class="workout-form">
+                            <div class="form-group">
+                                <label for="workout-type">Activity Type</label>
+                                <select id="workout-type">
+                                    <option value="walking">Walking</option>
+                                    <option value="running">Running</option>
+                                    <option value="cycling">Cycling</option>
+                                    <option value="swimming">Swimming</option>
+                                    <option value="strength">Strength Training</option>
+                                    <option value="yoga">Yoga</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="workout-duration">Duration (minutes)</label>
+                                <input type="number" id="workout-duration" min="1" placeholder="30">
+                            </div>
+                            <div class="form-group">
+                                <label for="workout-calories">Calories Burned (estimated)</label>
+                                <input type="number" id="workout-calories" placeholder="Auto-calculated">
+                            </div>
+                            <button type="submit" class="btn-primary">Log Workout</button>
+                        </form>
+                    </div>
+                    <div class="workout-list-panel">
+                        <h2>Today's Workouts</h2>
+                        <div id="workout-entries-list" class="workout-entries-list"></div>
+                        <div class="workout-total">
+                            Total burned: <span id="workout-total-calories">0</span> kcal
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="settings-view" class="view">
+                <div class="settings-container">
+                    <h2>User Profile & Settings</h2>
+
+                    <form id="settings-form" class="settings-form">
+                        <div class="settings-section">
+                            <h3>Body Metrics</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="user-height">Height (cm)</label>
+                                    <input type="number" id="user-height" placeholder="175">
+                                </div>
+                                <div class="form-group">
+                                    <label for="user-weight">Weight (kg)</label>
+                                    <input type="number" id="user-weight" step="0.1" placeholder="70">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <h3>Daily Goals</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="calorie-goal">Calorie Goal (kcal)</label>
+                                    <input type="number" id="calorie-goal" placeholder="2000">
+                                </div>
+                                <div class="form-group">
+                                    <label for="water-goal-setting">Water Goal (ml)</label>
+                                    <input type="number" id="water-goal-setting" placeholder="2000">
+                                    <small class="hint">Recommended: weight(kg) × 30-35ml</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <h3>Diet Mode</h3>
+                            <div class="form-group">
+                                <label for="diet-mode">Select Diet Mode</label>
+                                <select id="diet-mode">
+                                    <option value="standard" selected>Standard (No restrictions)</option>
+                                    <option value="keto">Keto (Low-carb)</option>
+                                    <option value="low-calorie">Low-calorie</option>
+                                    <option value="custom">Custom Macros</option>
+                                </select>
+                            </div>
+
+                            <div id="custom-macros" class="custom-macros hidden">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="target-carbs">Carbs Target (g)</label>
+                                        <input type="number" id="target-carbs" placeholder="250">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="target-protein">Protein Target (g)</label>
+                                        <input type="number" id="target-protein" placeholder="150">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="target-fat">Fat Target (g)</label>
+                                        <input type="number" id="target-fat" placeholder="65">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary">Save Settings</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
