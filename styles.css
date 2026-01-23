@@ -478,8 +478,8 @@ nav {
     gap: var(--space-md);
 }
 
-/* Nutrition preview */
-.nutrition-preview {
+/* Manual nutrition inputs section */
+.manual-nutrition-section {
     background: var(--bg-primary);
     border: 1px solid #222222;
     border-radius: 2px;
@@ -487,9 +487,57 @@ nav {
     margin-top: var(--space-sm);
 }
 
-.nutrition-preview h4 {
+.manual-nutrition-section h4 {
     font-size: var(--text-xs);
     color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: var(--space-md);
+}
+
+.manual-nutrition-section h4 .hint {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.nutrition-inputs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--space-sm);
+}
+
+.nutrition-inputs .form-group {
+    gap: var(--space-xs);
+}
+
+.nutrition-inputs input {
+    padding: var(--space-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .nutrition-inputs {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Nutrition preview */
+.nutrition-preview {
+    background: var(--bg-primary);
+    border: 1px solid var(--accent-success);
+    border-radius: 2px;
+    padding: var(--space-md);
+    margin-top: var(--space-md);
+    box-shadow: 0 0 8px rgba(74, 124, 89, 0.15);
+}
+
+.nutrition-preview h4 {
+    font-size: var(--text-xs);
+    color: var(--accent-success);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     margin-bottom: var(--space-sm);
@@ -497,7 +545,7 @@ nav {
 
 .nutrition-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: var(--space-sm);
 }
 

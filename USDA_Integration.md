@@ -2,7 +2,7 @@
 
 ## Overview
 
-Add USDA FoodData Central as a fallback API when Open Food Facts fails or returns no results.
+Use USDA FoodData Central as the ONLY food database. Remove Open Food Facts entirely — its data quality is unreliable.
 
 ---
 
@@ -88,40 +88,26 @@ function getCaloriesFromUSDA(food) {
 
 ---
 
-## Search Logic with Fallback
+## Search Logic
 
 ```javascript
 async function searchFood(query) {
-  // Helper: fetch with timeout
-  async function fetchWithTimeout(promise, ms) {
-    const timeout = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Timeout')), ms)
-    );
-    return Promise.race([promise, timeout]);
-  }
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-  // Try Open Food Facts first
   try {
-    const offResults = await fetchWithTimeout(searchOpenFoodFacts(query), 5000);
-    if (offResults && offResults.length > 0) {
-      return { source: 'OpenFoodFacts', results: offResults };
+    const results = await searchUSDA(query);
+    clearTimeout(timeoutId);
+    
+    if (results && results.length > 0) {
+      return results.map(food => normalizeResult(food));
     }
+    return [];
   } catch (e) {
-    console.log('Open Food Facts failed or timed out:', e.message);
+    clearTimeout(timeoutId);
+    console.log('USDA search failed:', e.message);
+    return [];
   }
-
-  // Fallback to USDA
-  try {
-    const usdaResults = await fetchWithTimeout(searchUSDA(query), 5000);
-    if (usdaResults && usdaResults.length > 0) {
-      return { source: 'USDA', results: usdaResults };
-    }
-  } catch (e) {
-    console.log('USDA failed or timed out:', e.message);
-  }
-
-  // Both failed
-  return { source: null, results: [] };
 }
 ```
 
@@ -129,37 +115,29 @@ async function searchFood(query) {
 
 ## UI Handling
 
-When displaying results:
-1. Show which source the results came from (optional, small text)
-2. If no results from either API, show: "No results found. Enter nutrition info manually."
-3. While searching, show loading indicator
-4. After 5 seconds of no response, stop loading and try next source
+1. While searching, show loading indicator
+2. After 5 seconds timeout, stop and show error
+3. If no results, show: "No results found. Enter nutrition info manually."
 
 ---
 
 ## Normalize Results
 
-Since Open Food Facts and USDA have different response formats, normalize them:
-
 ```javascript
-function normalizeResult(food, source) {
-  if (source === 'USDA') {
-    return {
-      name: food.description,
-      brand: food.brandName || null,
-      calories: getCaloriesFromUSDA(food),
-      per: '100g',
-      source: 'USDA'
-    };
-  } else {
-    // Open Food Facts format
-    return {
-      name: food.product_name,
-      brand: food.brands || null,
-      calories: food.nutriments?.['energy-kcal_100g'] || null,
-      per: '100g',
-      source: 'OpenFoodFacts'
-    };
-  }
+function normalizeResult(food) {
+  return {
+    name: food.description,
+    brand: food.brandName || null,
+    calories: getCaloriesFromUSDA(food),
+    protein: getNutrient(food, 'Protein'),
+    carbs: getNutrient(food, 'Carbohydrate, by difference'),
+    fat: getNutrient(food, 'Total lipid (fat)'),
+    per: '100g'
+  };
+}
+
+function getNutrient(food, nutrientName) {
+  const nutrient = food.foodNutrients.find(n => n.nutrientName === nutrientName);
+  return nutrient ? nutrient.value : null;
 }
 ```

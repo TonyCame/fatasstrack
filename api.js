@@ -1,60 +1,20 @@
-// Open Food Facts API Service
-class OpenFoodFactsAPI {
+// USDA FoodData Central API Service
+class USDAFoodAPI {
     constructor() {
-        this.baseUrl = 'https://world.openfoodfacts.org';
-        this.searchUrl = `${this.baseUrl}/cgi/search.pl`;
-        this.userAgent = 'FatAssTrack/1.0 (https://github.com/TonyCame/fatasstrack)';
-
-        // Rate limiting: 10 req/min for search
-        this.lastRequestTime = 0;
-        this.minRequestInterval = 6000; // 6 seconds between requests to stay under limit
-
-        // Fallback data for common foods when API is unavailable
-        this.fallbackFoods = {
-            'pasta': { name: 'Pasta (cooked)', calories: 131, carbs: 25, protein: 5, fat: 1.1 },
-            'rice': { name: 'White Rice (cooked)', calories: 130, carbs: 28, protein: 2.7, fat: 0.3 },
-            'chicken breast': { name: 'Chicken Breast (grilled)', calories: 165, carbs: 0, protein: 31, fat: 3.6 },
-            'chicken': { name: 'Chicken Breast (grilled)', calories: 165, carbs: 0, protein: 31, fat: 3.6 },
-            'salmon': { name: 'Salmon (baked)', calories: 208, carbs: 0, protein: 20, fat: 13 },
-            'egg': { name: 'Egg (large)', calories: 72, carbs: 0.4, protein: 6.3, fat: 5 },
-            'eggs': { name: 'Eggs (large)', calories: 72, carbs: 0.4, protein: 6.3, fat: 5 },
-            'bread': { name: 'White Bread', calories: 265, carbs: 49, protein: 9, fat: 3.2 },
-            'apple': { name: 'Apple', calories: 52, carbs: 14, protein: 0.3, fat: 0.2 },
-            'banana': { name: 'Banana', calories: 89, carbs: 23, protein: 1.1, fat: 0.3 },
-            'milk': { name: 'Whole Milk', calories: 61, carbs: 4.8, protein: 3.2, fat: 3.3 },
-            'cheese': { name: 'Cheddar Cheese', calories: 403, carbs: 1.3, protein: 25, fat: 33 },
-            'beef': { name: 'Ground Beef (cooked)', calories: 250, carbs: 0, protein: 26, fat: 15 },
-            'potato': { name: 'Potato (boiled)', calories: 87, carbs: 20, protein: 1.9, fat: 0.1 },
-            'broccoli': { name: 'Broccoli', calories: 34, carbs: 7, protein: 2.8, fat: 0.4 },
-            'carrot': { name: 'Carrot', calories: 41, carbs: 10, protein: 0.9, fat: 0.2 },
-            'orange': { name: 'Orange', calories: 47, carbs: 12, protein: 0.9, fat: 0.1 },
-            'yogurt': { name: 'Plain Yogurt', calories: 59, carbs: 3.6, protein: 10, fat: 0.7 },
-            'oatmeal': { name: 'Oatmeal (cooked)', calories: 68, carbs: 12, protein: 2.4, fat: 1.4 },
-            'pizza': { name: 'Pizza (cheese)', calories: 266, carbs: 33, protein: 11, fat: 10 },
-            'burger': { name: 'Hamburger', calories: 295, carbs: 24, protein: 17, fat: 14 },
-            'salad': { name: 'Mixed Salad', calories: 20, carbs: 4, protein: 1.5, fat: 0.2 },
-            'coffee': { name: 'Black Coffee', calories: 2, carbs: 0, protein: 0.3, fat: 0 },
-            'orange juice': { name: 'Orange Juice', calories: 45, carbs: 10, protein: 0.7, fat: 0.2 },
-            'beer': { name: 'Beer', calories: 43, carbs: 3.6, protein: 0.5, fat: 0 },
-            'wine': { name: 'Red Wine', calories: 85, carbs: 2.6, protein: 0.1, fat: 0 },
-        };
+        this.apiKey = 'yjgeDkEt6KQaxlSemDfvqn0k0yTaVrf0Hzby6g7K';
+        this.baseUrl = 'https://api.nal.usda.gov/fdc/v1';
+        this.searchTimeout = 5000; // 5 second timeout
     }
 
     // Determine food color category based on nutritional profile
     categorizeFood(food) {
-        // Red: Highly processed, fast food (high calories, high fat/sugar ratio)
-        // Yellow: Moderate foods, diet warnings
-        // Green: Whole foods, nutrient-dense
-
         const caloriesPer100g = food.calories || 0;
         const fatPer100g = food.fat || 0;
-        const carbsPer100g = food.carbs || 0;
-        const proteinPer100g = food.protein || 0;
 
         // Check for processed food indicators in name
         const name = (food.name || '').toLowerCase();
-        const processedKeywords = ['pizza', 'burger', 'fries', 'chips', 'candy', 'soda', 'cookie', 'cake', 'ice cream', 'donut', 'hot dog', 'nugget', 'fried'];
-        const healthyKeywords = ['salad', 'vegetable', 'fruit', 'fish', 'chicken breast', 'egg', 'yogurt', 'oat', 'broccoli', 'spinach', 'carrot', 'apple', 'banana'];
+        const processedKeywords = ['pizza', 'burger', 'fries', 'chips', 'candy', 'soda', 'cookie', 'cake', 'ice cream', 'donut', 'hot dog', 'nugget', 'fried', 'fast food'];
+        const healthyKeywords = ['salad', 'vegetable', 'fruit', 'fish', 'chicken breast', 'egg', 'yogurt', 'oat', 'broccoli', 'spinach', 'carrot', 'apple', 'banana', 'raw'];
 
         if (processedKeywords.some(keyword => name.includes(keyword))) {
             return 'red';
@@ -80,42 +40,23 @@ class OpenFoodFactsAPI {
         return 'green';
     }
 
-    // Check if we should wait before making a request
-    async throttle() {
-        const now = Date.now();
-        const timeSinceLastRequest = now - this.lastRequestTime;
-
-        if (timeSinceLastRequest < this.minRequestInterval) {
-            const waitTime = this.minRequestInterval - timeSinceLastRequest;
-            await new Promise(resolve => setTimeout(resolve, waitTime));
-        }
-
-        this.lastRequestTime = Date.now();
-    }
-
     // Search for foods by query
     async search(query) {
         if (!query || query.trim().length < 2) {
             return [];
         }
 
-        await this.throttle();
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), this.searchTimeout);
 
         try {
-            const params = new URLSearchParams({
-                search_terms: query.trim(),
-                search_simple: 1,
-                action: 'process',
-                json: 1,
-                page_size: 10,
-                fields: 'product_name,brands,nutriments,serving_size,image_small_url'
+            const url = `${this.baseUrl}/foods/search?query=${encodeURIComponent(query.trim())}&api_key=${this.apiKey}&pageSize=15`;
+
+            const response = await fetch(url, {
+                signal: controller.signal
             });
 
-            const response = await fetch(`${this.searchUrl}?${params}`, {
-                headers: {
-                    'User-Agent': this.userAgent
-                }
-            });
+            clearTimeout(timeoutId);
 
             if (!response.ok) {
                 throw new Error(`API error: ${response.status}`);
@@ -123,107 +64,109 @@ class OpenFoodFactsAPI {
 
             const data = await response.json();
 
-            if (!data.products || data.products.length === 0) {
-                // Try fallback data
-                return this.searchFallback(query);
+            if (!data.foods || data.foods.length === 0) {
+                return [];
             }
 
-            return data.products
-                .filter(product => product.product_name)
-                .map(product => this.parseProduct(product));
+            return data.foods
+                .filter(food => food.description)
+                .map(food => this.normalizeResult(food));
 
         } catch (error) {
-            console.error('Open Food Facts API error:', error);
-            // Return fallback data on error
-            return this.searchFallback(query);
+            clearTimeout(timeoutId);
+
+            if (error.name === 'AbortError') {
+                console.log('USDA search timed out');
+            } else {
+                console.error('USDA search failed:', error.message);
+            }
+
+            return [];
         }
     }
 
-    // Parse API product response into our format
-    parseProduct(product) {
-        const nutriments = product.nutriments || {};
+    // Extract specific nutrient from USDA response
+    getNutrient(food, nutrientName) {
+        if (!food.foodNutrients) return null;
 
-        const food = {
-            name: this.formatProductName(product),
-            calories: Math.round(nutriments['energy-kcal_100g'] || nutriments['energy-kcal'] || 0),
-            carbs: Math.round((nutriments.carbohydrates_100g || 0) * 10) / 10,
-            protein: Math.round((nutriments.proteins_100g || 0) * 10) / 10,
-            fat: Math.round((nutriments.fat_100g || 0) * 10) / 10,
-            servingSize: product.serving_size || '100g',
-            image: product.image_small_url || null,
-            source: 'openfoodfacts'
-        };
-
-        food.colorCategory = this.categorizeFood(food);
-        return food;
+        const nutrient = food.foodNutrients.find(n => n.nutrientName === nutrientName);
+        return nutrient ? Math.round(nutrient.value * 10) / 10 : null;
     }
 
-    // Format product name nicely
-    formatProductName(product) {
-        let name = product.product_name || 'Unknown';
+    // Get calories (Energy in KCAL)
+    getCalories(food) {
+        if (!food.foodNutrients) return null;
+
+        const energyNutrient = food.foodNutrients.find(n =>
+            n.nutrientName === 'Energy' && n.unitName === 'KCAL'
+        );
+
+        return energyNutrient ? Math.round(energyNutrient.value) : null;
+    }
+
+    // Normalize USDA result to our format
+    normalizeResult(food) {
+        const normalized = {
+            name: this.formatFoodName(food),
+            brand: food.brandName || null,
+            calories: this.getCalories(food) || 0,
+            protein: this.getNutrient(food, 'Protein') || 0,
+            carbs: this.getNutrient(food, 'Carbohydrate, by difference') || 0,
+            fat: this.getNutrient(food, 'Total lipid (fat)') || 0,
+            sugar: this.getNutrient(food, 'Sugars, total including NLEA') || this.getNutrient(food, 'Total Sugars') || 0,
+            fiber: this.getNutrient(food, 'Fiber, total dietary') || 0,
+            sodium: this.getNutrient(food, 'Sodium, Na') || 0,
+            per: '100g',
+            fdcId: food.fdcId,
+            source: 'usda'
+        };
+
+        normalized.colorCategory = this.categorizeFood(normalized);
+        return normalized;
+    }
+
+    // Format food name nicely
+    formatFoodName(food) {
+        let name = food.description || 'Unknown';
+
+        // Capitalize properly (USDA names are often ALL CAPS)
+        if (name === name.toUpperCase()) {
+            name = name.toLowerCase().split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ');
+        }
 
         // Add brand if available
-        if (product.brands) {
-            const brand = product.brands.split(',')[0].trim();
+        if (food.brandName) {
+            const brand = food.brandName.trim();
             if (brand && !name.toLowerCase().includes(brand.toLowerCase())) {
                 name = `${name} (${brand})`;
             }
         }
 
-        // Capitalize first letter of each word
-        return name.split(' ')
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-            .join(' ');
+        return name;
     }
 
-    // Search in fallback data
-    searchFallback(query) {
-        const searchTerm = query.toLowerCase().trim();
-        const results = [];
-
-        for (const [key, food] of Object.entries(this.fallbackFoods)) {
-            if (key.includes(searchTerm) || food.name.toLowerCase().includes(searchTerm)) {
-                results.push({
-                    ...food,
-                    servingSize: '100g',
-                    source: 'fallback',
-                    colorCategory: this.categorizeFood(food)
-                });
-            }
-        }
-
-        return results;
-    }
-
-    // Get product by barcode
-    async getByBarcode(barcode) {
-        await this.throttle();
-
+    // Get detailed food info by FDC ID
+    async getByFdcId(fdcId) {
         try {
-            const response = await fetch(`${this.baseUrl}/api/v2/product/${barcode}.json`, {
-                headers: {
-                    'User-Agent': this.userAgent
-                }
-            });
+            const url = `${this.baseUrl}/food/${fdcId}?api_key=${this.apiKey}`;
+
+            const response = await fetch(url);
 
             if (!response.ok) {
                 throw new Error(`API error: ${response.status}`);
             }
 
-            const data = await response.json();
-
-            if (data.status !== 1 || !data.product) {
-                return null;
-            }
-
-            return this.parseProduct(data.product);
+            const food = await response.json();
+            return this.normalizeResult(food);
 
         } catch (error) {
-            console.error('Open Food Facts barcode lookup error:', error);
+            console.error('USDA food lookup error:', error);
             return null;
         }
     }
 }
 
 // Export for use in app.js
-window.OpenFoodFactsAPI = OpenFoodFactsAPI;
+window.USDAFoodAPI = USDAFoodAPI;

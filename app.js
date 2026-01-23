@@ -1,7 +1,7 @@
 // FatAssTrack - Nutrition Tracker App
 class FatAssTracker {
     constructor() {
-        this.api = new OpenFoodFactsAPI();
+        this.api = new USDAFoodAPI();
         this.searchTimeout = null;
         this.selectedFood = null;
 
@@ -111,18 +111,18 @@ class FatAssTracker {
             }
 
             // Show loading state
-            searchResults.innerHTML = '<div class="search-loading">Searching...</div>';
+            searchResults.innerHTML = '<div class="search-loading">Searching USDA database...</div>';
             searchResults.classList.remove('hidden');
 
-            // Debounce search (300ms)
+            // Debounce search (400ms)
             this.searchTimeout = setTimeout(async () => {
                 try {
                     const results = await this.api.search(query);
                     this.renderSearchResults(results);
                 } catch (error) {
-                    searchResults.innerHTML = '<div class="search-error">Search failed. Try again.</div>';
+                    searchResults.innerHTML = '<div class="search-error">Search failed. Enter nutrition info manually.</div>';
                 }
-            }, 300);
+            }, 400);
         });
 
         // Close results when clicking outside
@@ -137,7 +137,7 @@ class FatAssTracker {
         const searchResults = document.getElementById('search-results');
 
         if (results.length === 0) {
-            searchResults.innerHTML = '<div class="search-error">No foods found. Try a different search term.</div>';
+            searchResults.innerHTML = '<div class="search-error">No results found. Enter nutrition info manually.</div>';
             return;
         }
 
@@ -167,14 +167,16 @@ class FatAssTracker {
 
         // Fill in form
         document.getElementById('food-name').value = food.name;
-        document.getElementById('food-calories-per-100').value = food.calories;
-        document.getElementById('food-carbs-per-100').value = food.carbs;
-        document.getElementById('food-protein-per-100').value = food.protein;
-        document.getElementById('food-fat-per-100').value = food.fat;
+        document.getElementById('food-calories-per-100').value = food.calories || '';
+        document.getElementById('food-carbs-per-100').value = food.carbs || '';
+        document.getElementById('food-protein-per-100').value = food.protein || '';
+        document.getElementById('food-sugar-per-100').value = food.sugar || '';
+        document.getElementById('food-fat-per-100').value = food.fat || '';
         document.getElementById('food-color-category').value = food.colorCategory;
 
-        // Reset quantity to 100g
-        document.getElementById('food-quantity').value = 100;
+        // Reset weight to 100g and items to 1
+        document.getElementById('food-weight').value = 100;
+        document.getElementById('food-items').value = 1;
         document.getElementById('food-unit').value = 'g';
 
         // Update preview
@@ -188,12 +190,28 @@ class FatAssTracker {
     // Food Form
     setupFoodForm() {
         const form = document.getElementById('food-entry-form');
-        const quantityInput = document.getElementById('food-quantity');
+        const weightInput = document.getElementById('food-weight');
+        const itemsInput = document.getElementById('food-items');
         const unitSelect = document.getElementById('food-unit');
 
-        // Update preview when quantity/unit changes
-        quantityInput.addEventListener('input', () => this.updateNutritionPreview());
-        unitSelect.addEventListener('change', () => this.updateNutritionPreview());
+        // Nutrition per 100g inputs
+        const caloriesInput = document.getElementById('food-calories-per-100');
+        const carbsInput = document.getElementById('food-carbs-per-100');
+        const proteinInput = document.getElementById('food-protein-per-100');
+        const sugarInput = document.getElementById('food-sugar-per-100');
+        const fatInput = document.getElementById('food-fat-per-100');
+
+        // Update preview when any relevant input changes
+        const updateHandler = () => this.updateNutritionPreview();
+
+        weightInput.addEventListener('input', updateHandler);
+        itemsInput.addEventListener('input', updateHandler);
+        unitSelect.addEventListener('change', updateHandler);
+        caloriesInput.addEventListener('input', updateHandler);
+        carbsInput.addEventListener('input', updateHandler);
+        proteinInput.addEventListener('input', updateHandler);
+        sugarInput.addEventListener('input', updateHandler);
+        fatInput.addEventListener('input', updateHandler);
 
         form.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -202,28 +220,33 @@ class FatAssTracker {
     }
 
     updateNutritionPreview() {
-        const quantity = parseFloat(document.getElementById('food-quantity').value) || 0;
+        const weight = parseFloat(document.getElementById('food-weight').value) || 0;
+        const items = parseFloat(document.getElementById('food-items').value) || 1;
         const unit = document.getElementById('food-unit').value;
+
         const caloriesPer100 = parseFloat(document.getElementById('food-calories-per-100').value) || 0;
         const carbsPer100 = parseFloat(document.getElementById('food-carbs-per-100').value) || 0;
         const proteinPer100 = parseFloat(document.getElementById('food-protein-per-100').value) || 0;
+        const sugarPer100 = parseFloat(document.getElementById('food-sugar-per-100').value) || 0;
         const fatPer100 = parseFloat(document.getElementById('food-fat-per-100').value) || 0;
 
-        // Convert to grams equivalent
-        let gramsEquivalent = quantity;
+        // Convert weight to grams equivalent
+        let gramsEquivalent = weight;
         if (unit === 'oz') {
-            gramsEquivalent = quantity * 28.35;
+            gramsEquivalent = weight * 28.35;
         } else if (unit === 'serving') {
-            gramsEquivalent = quantity * 100; // Assume 1 serving = 100g
+            gramsEquivalent = weight * 100; // Assume 1 serving = 100g
         } else if (unit === 'ml') {
-            gramsEquivalent = quantity; // Approximate ml to g for liquids
+            gramsEquivalent = weight; // Approximate ml to g for liquids
         }
 
-        const multiplier = gramsEquivalent / 100;
+        // Calculate multiplier: (weight / 100) * number of items
+        const multiplier = (gramsEquivalent / 100) * items;
 
         document.getElementById('preview-calories').textContent = Math.round(caloriesPer100 * multiplier);
         document.getElementById('preview-carbs').textContent = Math.round(carbsPer100 * multiplier * 10) / 10;
         document.getElementById('preview-protein').textContent = Math.round(proteinPer100 * multiplier * 10) / 10;
+        document.getElementById('preview-sugar').textContent = Math.round(sugarPer100 * multiplier * 10) / 10;
         document.getElementById('preview-fat').textContent = Math.round(fatPer100 * multiplier * 10) / 10;
     }
 
@@ -235,19 +258,21 @@ class FatAssTracker {
 
     addFoodEntry() {
         const name = document.getElementById('food-name').value.trim();
-        const quantity = parseFloat(document.getElementById('food-quantity').value) || 0;
+        const weight = parseFloat(document.getElementById('food-weight').value) || 0;
+        const items = parseFloat(document.getElementById('food-items').value) || 1;
         const unit = document.getElementById('food-unit').value;
         const time = document.getElementById('food-time').value;
         const colorCategory = document.getElementById('food-color-category').value;
 
-        if (!name || quantity <= 0) {
-            alert('Please enter a food name and quantity.');
+        if (!name || weight <= 0) {
+            alert('Please enter a food name and weight.');
             return;
         }
 
         const calories = parseInt(document.getElementById('preview-calories').textContent) || 0;
         const carbs = parseFloat(document.getElementById('preview-carbs').textContent) || 0;
         const protein = parseFloat(document.getElementById('preview-protein').textContent) || 0;
+        const sugar = parseFloat(document.getElementById('preview-sugar').textContent) || 0;
         const fat = parseFloat(document.getElementById('preview-fat').textContent) || 0;
 
         const entry = {
@@ -255,11 +280,13 @@ class FatAssTracker {
             date: this.getDateKey(),
             timestamp: time,
             name,
-            quantity,
+            weight,
+            items,
             unit,
             calories,
             carbs,
             protein,
+            sugar,
             fat,
             colorCategory
         };
@@ -272,6 +299,8 @@ class FatAssTracker {
 
         // Reset form
         document.getElementById('food-entry-form').reset();
+        document.getElementById('food-weight').value = 100;
+        document.getElementById('food-items').value = 1;
         this.selectedFood = null;
         this.setDefaultTime();
         this.updateNutritionPreview();
@@ -304,19 +333,21 @@ class FatAssTracker {
         // Sort by time
         todayEntries.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
-        list.innerHTML = todayEntries.map(entry => `
+        list.innerHTML = todayEntries.map(entry => {
+            const itemsDisplay = entry.items && entry.items > 1 ? `${entry.items}x ` : '';
+            return `
             <div class="food-entry-item color-${entry.colorCategory}">
                 <div class="food-entry-info">
-                    <div class="food-entry-name">${entry.name}</div>
+                    <div class="food-entry-name">${itemsDisplay}${entry.name}</div>
                     <div class="food-entry-details">
-                        ${entry.timestamp} | ${entry.quantity}${entry.unit} |
-                        C: ${entry.carbs}g P: ${entry.protein}g F: ${entry.fat}g
+                        ${entry.timestamp} | ${entry.weight}${entry.unit} |
+                        C: ${entry.carbs}g P: ${entry.protein}g F: ${entry.fat}g${entry.sugar ? ` S: ${entry.sugar}g` : ''}
                     </div>
                 </div>
                 <div class="food-entry-calories">${entry.calories} kcal</div>
                 <button class="food-entry-delete" data-id="${entry.id}">×</button>
             </div>
-        `).join('');
+        `}).join('');
 
         // Calculate total
         const totalCalories = todayEntries.reduce((sum, e) => sum + e.calories, 0);
@@ -401,9 +432,10 @@ class FatAssTracker {
 
         recentList.innerHTML = allEntries.map(entry => {
             if (entry.type === 'food') {
+                const itemsDisplay = entry.items && entry.items > 1 ? `${entry.items}x ` : '';
                 return `
                     <div class="recent-entry food-${entry.colorCategory}">
-                        <span>${entry.name}</span>
+                        <span>${itemsDisplay}${entry.name}</span>
                         <span>${entry.calories} kcal</span>
                     </div>
                 `;
