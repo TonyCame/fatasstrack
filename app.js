@@ -5,6 +5,11 @@ class FatAssTracker {
         this.searchTimeout = null;
         this.selectedFood = null;
 
+        // Food Log pagination state
+        this.foodLogPage = 1;
+        this.foodLogSort = 'newest';
+        this.ITEMS_PER_PAGE = 10;
+
         // Load data from localStorage
         this.data = this.loadData();
 
@@ -15,6 +20,7 @@ class FatAssTracker {
         this.setupNavigation();
         this.setupFoodSearch();
         this.setupFoodForm();
+        this.setupFoodLogTab();
         this.setupHydration();
         this.setupWeight();
         this.setupWorkouts();
@@ -22,7 +28,8 @@ class FatAssTracker {
 
         // Initial render
         this.updateDashboard();
-        this.renderFoodEntries();
+        this.renderLastEntry();
+        this.renderFoodLog();
         this.renderWaterEntries();
         this.renderWorkoutEntries();
         this.loadSettings();
@@ -85,6 +92,10 @@ class FatAssTracker {
                 // Update specific views when switched to
                 if (btn.dataset.view === 'dashboard') {
                     this.updateDashboard();
+                } else if (btn.dataset.view === 'food-entry') {
+                    this.renderLastEntry();
+                } else if (btn.dataset.view === 'food-log') {
+                    this.renderFoodLog();
                 } else if (btn.dataset.view === 'weight') {
                     this.renderWeightChart();
                 }
@@ -306,7 +317,8 @@ class FatAssTracker {
         this.updateNutritionPreview();
 
         // Update displays
-        this.renderFoodEntries();
+        this.renderLastEntry();
+        this.renderFoodLog();
         this.updateDashboard();
     }
 
@@ -320,41 +332,140 @@ class FatAssTracker {
         }
     }
 
-    renderFoodEntries() {
-        const list = document.getElementById('food-entries-list');
+    // Render the Last Entry section on Food Entry tab
+    renderLastEntry() {
+        const display = document.getElementById('last-entry-display');
         const todayEntries = this.getTodayEntries('foodEntries');
 
         if (todayEntries.length === 0) {
-            list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">-</div>No food entries today</div>';
-            document.getElementById('daily-calories-total').textContent = '0';
+            display.innerHTML = '<div class="empty-state">No entries yet</div>';
             return;
         }
 
-        // Sort by time
-        todayEntries.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+        // Get the most recent entry (by id, which is timestamp-based)
+        const lastEntry = todayEntries.reduce((latest, e) => e.id > latest.id ? e : latest);
+        const itemsDisplay = lastEntry.items && lastEntry.items > 1 ? `${lastEntry.items}x ` : '';
 
-        list.innerHTML = todayEntries.map(entry => {
+        display.innerHTML = `
+            <div class="last-entry-item">
+                <div class="last-entry-header">
+                    <span class="last-entry-name">${itemsDisplay}${lastEntry.name}</span>
+                    <span class="last-entry-meta">${lastEntry.timestamp} &nbsp; ${lastEntry.weight}${lastEntry.unit}</span>
+                </div>
+                <div class="last-entry-macros">
+                    ${lastEntry.calories} kcal &nbsp;|&nbsp; C: ${lastEntry.carbs}g &nbsp;|&nbsp; P: ${lastEntry.protein}g &nbsp;|&nbsp; F: ${lastEntry.fat}g &nbsp;|&nbsp; S: ${lastEntry.sugar || 0}g
+                </div>
+            </div>
+        `;
+    }
+
+    // Setup Food Log tab (sorting and pagination)
+    setupFoodLogTab() {
+        const sortSelect = document.getElementById('food-sort');
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+
+        sortSelect.addEventListener('change', () => {
+            this.foodLogSort = sortSelect.value;
+            this.foodLogPage = 1; // Reset to first page on sort change
+            this.renderFoodLog();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (this.foodLogPage > 1) {
+                this.foodLogPage--;
+                this.renderFoodLog();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            const todayEntries = this.getTodayEntries('foodEntries');
+            const totalPages = Math.ceil(todayEntries.length / this.ITEMS_PER_PAGE) || 1;
+            if (this.foodLogPage < totalPages) {
+                this.foodLogPage++;
+                this.renderFoodLog();
+            }
+        });
+    }
+
+    // Sort functions for food log
+    getSortFunction(sortType) {
+        const sortFunctions = {
+            newest: (a, b) => b.id - a.id,
+            oldest: (a, b) => a.id - b.id,
+            calories: (a, b) => b.calories - a.calories,
+            carbs: (a, b) => b.carbs - a.carbs,
+            protein: (a, b) => b.protein - a.protein,
+            fat: (a, b) => b.fat - a.fat,
+            sugar: (a, b) => (b.sugar || 0) - (a.sugar || 0),
+            weight: (a, b) => b.weight - a.weight
+        };
+        return sortFunctions[sortType] || sortFunctions.newest;
+    }
+
+    // Paginate entries
+    paginate(entries, page) {
+        const start = (page - 1) * this.ITEMS_PER_PAGE;
+        const end = start + this.ITEMS_PER_PAGE;
+        return {
+            items: entries.slice(start, end),
+            currentPage: page,
+            totalPages: Math.ceil(entries.length / this.ITEMS_PER_PAGE) || 1
+        };
+    }
+
+    // Render the Food Log tab with pagination and sorting
+    renderFoodLog() {
+        const list = document.getElementById('food-log-list');
+        const pageInfo = document.getElementById('page-info');
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+
+        const todayEntries = this.getTodayEntries('foodEntries');
+
+        if (todayEntries.length === 0) {
+            list.innerHTML = '<div class="empty-state">No food entries today</div>';
+            pageInfo.textContent = 'Page 1 of 1';
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            return;
+        }
+
+        // Sort entries
+        const sortedEntries = [...todayEntries].sort(this.getSortFunction(this.foodLogSort));
+
+        // Paginate
+        const { items, currentPage, totalPages } = this.paginate(sortedEntries, this.foodLogPage);
+
+        // Render entries
+        list.innerHTML = items.map(entry => {
             const itemsDisplay = entry.items && entry.items > 1 ? `${entry.items}x ` : '';
             return `
-            <div class="food-entry-item color-${entry.colorCategory}">
-                <div class="food-entry-info">
-                    <div class="food-entry-name">${itemsDisplay}${entry.name}</div>
-                    <div class="food-entry-details">
-                        ${entry.timestamp} | ${entry.weight}${entry.unit} |
-                        C: ${entry.carbs}g P: ${entry.protein}g F: ${entry.fat}g${entry.sugar ? ` S: ${entry.sugar}g` : ''}
-                    </div>
+            <div class="food-log-entry">
+                <div class="food-log-entry-row1">
+                    <span class="food-log-entry-name">${itemsDisplay}${entry.name}</span>
+                    <span class="food-log-entry-meta">
+                        <span>${entry.timestamp}</span>
+                        <span>${entry.weight}${entry.unit}</span>
+                        <span>${entry.calories} kcal</span>
+                    </span>
                 </div>
-                <div class="food-entry-calories">${entry.calories} kcal</div>
-                <button class="food-entry-delete" data-id="${entry.id}">×</button>
+                <div class="food-log-entry-row2">
+                    <span class="food-log-entry-macros">
+                        C: ${entry.carbs}g &nbsp;|&nbsp; P: ${entry.protein}g &nbsp;|&nbsp; F: ${entry.fat}g &nbsp;|&nbsp; S: ${entry.sugar || 0}g
+                    </span>
+                    <button class="food-log-entry-delete" data-id="${entry.id}">×</button>
+                </div>
             </div>
         `}).join('');
 
-        // Calculate total
-        const totalCalories = todayEntries.reduce((sum, e) => sum + e.calories, 0);
-        document.getElementById('daily-calories-total').textContent = totalCalories;
+        // Update pagination info
+        pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages;
 
         // Add delete handlers
-        list.querySelectorAll('.food-entry-delete').forEach(btn => {
+        list.querySelectorAll('.food-log-entry-delete').forEach(btn => {
             btn.addEventListener('click', () => {
                 const id = parseInt(btn.dataset.id);
                 this.deleteFoodEntry(id);
@@ -365,7 +476,8 @@ class FatAssTracker {
     deleteFoodEntry(id) {
         this.data.foodEntries = this.data.foodEntries.filter(e => e.id !== id);
         this.saveData();
-        this.renderFoodEntries();
+        this.renderLastEntry();
+        this.renderFoodLog();
         this.updateDashboard();
     }
 
@@ -391,14 +503,16 @@ class FatAssTracker {
         document.getElementById('calories-remaining').textContent =
             remaining >= 0 ? `${remaining} kcal remaining` : `${Math.abs(remaining)} kcal over`;
 
-        // Macros
+        // Daily Totals (macros + sugar)
         const totalCarbs = todayFood.reduce((sum, e) => sum + e.carbs, 0);
         const totalProtein = todayFood.reduce((sum, e) => sum + e.protein, 0);
         const totalFat = todayFood.reduce((sum, e) => sum + e.fat, 0);
+        const totalSugar = todayFood.reduce((sum, e) => sum + (e.sugar || 0), 0);
 
-        document.getElementById('macro-carbs').textContent = Math.round(totalCarbs);
-        document.getElementById('macro-protein').textContent = Math.round(totalProtein);
-        document.getElementById('macro-fat').textContent = Math.round(totalFat);
+        document.getElementById('daily-carbs').textContent = Math.round(totalCarbs);
+        document.getElementById('daily-protein').textContent = Math.round(totalProtein);
+        document.getElementById('daily-fat').textContent = Math.round(totalFat);
+        document.getElementById('daily-sugar').textContent = Math.round(totalSugar);
 
         // Hydration
         const waterConsumed = todayWater.reduce((sum, e) => sum + e.amount, 0);
@@ -518,8 +632,25 @@ class FatAssTracker {
             <div class="water-entry-item">
                 <span>${entry.timestamp}</span>
                 <span>${entry.amount} ml</span>
+                <button class="water-entry-delete" data-id="${entry.id}">×</button>
             </div>
         `).join('');
+
+        // Add delete handlers
+        list.querySelectorAll('.water-entry-delete').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                this.deleteWaterEntry(id);
+            });
+        });
+    }
+
+    deleteWaterEntry(id) {
+        this.data.waterEntries = this.data.waterEntries.filter(e => e.id !== id);
+        this.saveData();
+        this.renderWaterEntries();
+        this.updateHydrationDisplay();
+        this.updateDashboard();
     }
 
     // Weight

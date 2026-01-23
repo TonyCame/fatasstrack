@@ -267,37 +267,43 @@ nav {
     box-shadow: 0 0 8px rgba(74, 106, 139, 0.3);
 }
 
-/* Macros */
-.macros-grid {
+/* Daily Totals Card */
+.daily-totals-card {
+    border-color: var(--chrome-mid);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 4px 20px rgba(0, 0, 0, 0.5),
+        0 0 15px rgba(192, 192, 192, 0.1);
+}
+
+.daily-totals-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--space-md);
 }
 
-.macro-item {
+.total-item {
     text-align: center;
     padding: var(--space-md);
     background: var(--bg-primary);
-    border: 1px solid #222222;
+    border: 1px solid #333333;
     border-radius: 2px;
 }
 
-.macro-item.carbs { border-left: 3px solid var(--accent-warning); }
-.macro-item.protein { border-left: 3px solid var(--accent-success); }
-.macro-item.fat { border-left: 3px solid var(--accent-danger); }
-
-.macro-label {
+.total-label {
     font-size: var(--text-xs);
     color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.1em;
+    display: block;
     margin-bottom: var(--space-xs);
 }
 
-.macro-value {
+.total-value {
     font-family: var(--font-mono);
     font-size: var(--text-lg);
     font-weight: 500;
+    color: var(--chrome-light);
 }
 
 /* Recent entries */
@@ -322,25 +328,267 @@ nav {
 .recent-entry.food-green { border-left: 3px solid var(--accent-success); }
 .recent-entry.food-blue { border-left: 3px solid var(--accent-water); }
 
-/* Food Log */
-.food-log-container {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-lg);
+/* Food Entry Container */
+.food-entry-container {
+    background: var(--bg-card);
+    border: 1px solid #222222;
+    border-radius: 2px;
+    padding: var(--space-xl);
+    max-width: 800px;
+    margin: 0 auto;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 4px 20px rgba(0, 0, 0, 0.5);
 }
 
-@media (max-width: 900px) {
-    .food-log-container {
-        grid-template-columns: 1fr;
-    }
-}
-
-.food-entry-panel h2, .food-list-panel h2 {
+.food-entry-container h2 {
     font-size: var(--text-lg);
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     margin-bottom: var(--space-lg);
+}
+
+.search-name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+}
+
+.search-group, .name-group {
+    flex: 1;
+}
+
+.quantity-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: var(--space-md);
+}
+
+.time-group {
+    width: 100px;
+}
+
+.time-input {
+    width: 100px;
+    text-align: center;
+}
+
+.btn-full-width {
+    width: 100%;
+    margin-top: var(--space-md);
+}
+
+/* Last Entry Section */
+.last-entry-section {
+    margin-top: var(--space-xl);
+}
+
+.section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--chrome-dark), transparent);
+    margin-bottom: var(--space-lg);
+}
+
+.last-entry-section h3 {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: var(--space-md);
+}
+
+.last-entry-display {
+    background: var(--bg-primary);
+    border: 1px solid #222222;
+    border-radius: 2px;
+    padding: var(--space-md);
+}
+
+.last-entry-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.last-entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.last-entry-name {
+    font-weight: 500;
+    font-size: var(--text-base);
+}
+
+.last-entry-meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+.last-entry-macros {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+/* Food Log Tab */
+.food-log-container {
+    background: var(--bg-card);
+    border: 1px solid #222222;
+    border-radius: 2px;
+    padding: var(--space-xl);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.food-log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-lg);
+}
+
+.food-log-header h2 {
+    font-size: var(--text-lg);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.sort-container {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.sort-container label {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+.sort-container select {
+    padding: var(--space-sm) var(--space-md);
+    background: var(--bg-primary);
+    border: 1px solid #333333;
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-size: var(--text-sm);
+}
+
+.food-log-list {
+    min-height: 400px;
+}
+
+.food-log-entry {
+    background: var(--bg-primary);
+    border: 1px solid #222222;
+    border-radius: 2px;
+    padding: var(--space-md);
+    margin-bottom: var(--space-sm);
+}
+
+.food-log-entry-row1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-xs);
+}
+
+.food-log-entry-name {
+    font-weight: 500;
+    flex: 1;
+}
+
+.food-log-entry-meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    display: flex;
+    gap: var(--space-md);
+}
+
+.food-log-entry-row2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.food-log-entry-macros {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+.food-log-entry-delete {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: var(--space-xs);
+    font-size: var(--text-lg);
+    transition: color 0.15s ease;
+}
+
+.food-log-entry-delete:hover {
+    color: var(--accent-danger);
+}
+
+/* Pagination */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-lg);
+    margin-top: var(--space-lg);
+    padding-top: var(--space-lg);
+    border-top: 1px solid #222222;
+}
+
+.page-btn {
+    background: var(--bg-primary);
+    border: 1px solid #333333;
+    border-radius: 2px;
+    color: var(--text-secondary);
+    padding: var(--space-sm) var(--space-md);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    transition: all 0.15s ease;
+}
+
+.page-btn:hover:not(:disabled) {
+    border-color: var(--chrome-mid);
+    color: var(--text-primary);
+}
+
+.page-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+#page-info {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+    .search-name-row {
+        grid-template-columns: 1fr;
+    }
+
+    .quantity-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .time-group {
+        width: 100%;
+    }
+
+    .time-input {
+        width: 100%;
+    }
 }
 
 /* Search */
@@ -866,6 +1114,25 @@ nav {
     margin-bottom: var(--space-sm);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
+    gap: var(--space-md);
+}
+
+.water-entry-item span:first-child {
+    flex: 1;
+}
+
+.water-entry-delete {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: var(--space-xs);
+    font-size: var(--text-lg);
+    transition: color 0.15s ease;
+}
+
+.water-entry-delete:hover {
+    color: var(--accent-danger);
 }
 
 /* Weight */

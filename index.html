@@ -13,7 +13,8 @@
             <h1>FatAssTrack</h1>
             <nav>
                 <button class="nav-btn active" data-view="dashboard">Dashboard</button>
-                <button class="nav-btn" data-view="food">Food Log</button>
+                <button class="nav-btn" data-view="food-entry">Food Entry</button>
+                <button class="nav-btn" data-view="food-log">Food Log</button>
                 <button class="nav-btn" data-view="hydration">Hydration</button>
                 <button class="nav-btn" data-view="weight">Weight</button>
                 <button class="nav-btn" data-view="workouts">Workouts</button>
@@ -39,20 +40,24 @@
                         <div id="calories-remaining" class="calories-remaining">2000 kcal remaining</div>
                     </div>
 
-                    <div class="dashboard-card macros-card">
-                        <h3>Macros</h3>
-                        <div class="macros-grid">
-                            <div class="macro-item carbs">
-                                <div class="macro-label">Carbs</div>
-                                <div class="macro-value"><span id="macro-carbs">0</span>g</div>
+                    <div class="dashboard-card daily-totals-card">
+                        <h3>Daily Totals</h3>
+                        <div class="daily-totals-grid">
+                            <div class="total-item">
+                                <span class="total-label">Carbs</span>
+                                <span class="total-value"><span id="daily-carbs">0</span>g</span>
                             </div>
-                            <div class="macro-item protein">
-                                <div class="macro-label">Protein</div>
-                                <div class="macro-value"><span id="macro-protein">0</span>g</div>
+                            <div class="total-item">
+                                <span class="total-label">Protein</span>
+                                <span class="total-value"><span id="daily-protein">0</span>g</span>
                             </div>
-                            <div class="macro-item fat">
-                                <div class="macro-label">Fat</div>
-                                <div class="macro-value"><span id="macro-fat">0</span>g</div>
+                            <div class="total-item">
+                                <span class="total-label">Fat</span>
+                                <span class="total-value"><span id="daily-fat">0</span>g</span>
+                            </div>
+                            <div class="total-item">
+                                <span class="total-label">Sugar</span>
+                                <span class="total-value"><span id="daily-sugar">0</span>g</span>
                             </div>
                         </div>
                     </div>
@@ -77,114 +82,141 @@
                 </div>
             </section>
 
-            <!-- Food Log View -->
-            <section id="food-view" class="view">
-                <div class="food-log-container">
-                    <div class="food-entry-panel">
-                        <h2>Add Food Entry</h2>
+            <!-- Food Entry View -->
+            <section id="food-entry-view" class="view">
+                <div class="food-entry-container">
+                    <h2>Add Food Entry</h2>
 
-                        <div class="search-container">
-                            <input type="text" id="food-search" placeholder="Search for food..." autocomplete="off">
-                            <div id="search-results" class="search-results hidden"></div>
-                        </div>
-
-                        <form id="food-entry-form" class="food-form">
-                            <div class="form-group">
+                    <form id="food-entry-form" class="food-form">
+                        <div class="form-row search-name-row">
+                            <div class="form-group search-group">
+                                <label for="food-search">Search</label>
+                                <div class="search-container">
+                                    <input type="text" id="food-search" placeholder="Search for food..." autocomplete="off">
+                                    <div id="search-results" class="search-results hidden"></div>
+                                </div>
+                            </div>
+                            <div class="form-group name-group">
                                 <label for="food-name">Food Name</label>
                                 <input type="text" id="food-name" placeholder="Enter food name" required>
                             </div>
+                        </div>
 
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="food-items">Number of Items</label>
-                                    <input type="number" id="food-items" value="1" min="1" step="1" placeholder="e.g. 2 apples">
-                                </div>
-                                <div class="form-group">
-                                    <label for="food-weight">Weight</label>
-                                    <input type="number" id="food-weight" value="100" min="1" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="food-unit">Unit</label>
-                                    <select id="food-unit">
-                                        <option value="g" selected>grams (g)</option>
-                                        <option value="oz">ounces (oz)</option>
-                                        <option value="serving">serving</option>
-                                        <option value="ml">milliliters (ml)</option>
-                                    </select>
-                                </div>
-                            </div>
-
+                        <div class="form-row quantity-row">
                             <div class="form-group">
+                                <label for="food-items">Items</label>
+                                <input type="number" id="food-items" value="1" min="1" step="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="food-weight">Weight</label>
+                                <input type="number" id="food-weight" value="100" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="food-unit">Unit</label>
+                                <select id="food-unit">
+                                    <option value="g" selected>g</option>
+                                    <option value="oz">oz</option>
+                                    <option value="serving">serving</option>
+                                    <option value="ml">ml</option>
+                                </select>
+                            </div>
+                            <div class="form-group time-group">
                                 <label for="food-time">Time</label>
-                                <input type="time" id="food-time">
-                            </div>
-
-                            <div class="manual-nutrition-section">
-                                <h4>Nutrition per 100g <span class="hint">(auto-filled from search or enter manually)</span></h4>
-                                <div class="form-row nutrition-inputs">
-                                    <div class="form-group">
-                                        <label for="food-calories-per-100">Kcal</label>
-                                        <input type="number" id="food-calories-per-100" placeholder="0" min="0" step="1">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="food-carbs-per-100">Carbs (g)</label>
-                                        <input type="number" id="food-carbs-per-100" placeholder="0" min="0" step="0.1">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="food-protein-per-100">Protein (g)</label>
-                                        <input type="number" id="food-protein-per-100" placeholder="0" min="0" step="0.1">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="food-sugar-per-100">Sugar (g)</label>
-                                        <input type="number" id="food-sugar-per-100" placeholder="0" min="0" step="0.1">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="food-fat-per-100">Fat (g)</label>
-                                        <input type="number" id="food-fat-per-100" placeholder="0" min="0" step="0.1">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="nutrition-preview" id="nutrition-preview">
-                                <h4>Total Nutrition</h4>
-                                <div class="nutrition-grid">
-                                    <div class="nutrition-item">
-                                        <span class="nutrition-label">Calories</span>
-                                        <span class="nutrition-value"><span id="preview-calories">0</span> kcal</span>
-                                    </div>
-                                    <div class="nutrition-item">
-                                        <span class="nutrition-label">Carbs</span>
-                                        <span class="nutrition-value"><span id="preview-carbs">0</span>g</span>
-                                    </div>
-                                    <div class="nutrition-item">
-                                        <span class="nutrition-label">Protein</span>
-                                        <span class="nutrition-value"><span id="preview-protein">0</span>g</span>
-                                    </div>
-                                    <div class="nutrition-item">
-                                        <span class="nutrition-label">Sugar</span>
-                                        <span class="nutrition-value"><span id="preview-sugar">0</span>g</span>
-                                    </div>
-                                    <div class="nutrition-item">
-                                        <span class="nutrition-label">Fat</span>
-                                        <span class="nutrition-value"><span id="preview-fat">0</span>g</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <input type="hidden" id="food-color-category" value="green">
-
-                            <button type="submit" class="btn-primary">Add Food Entry</button>
-                        </form>
-                    </div>
-
-                    <div class="food-list-panel">
-                        <div class="food-list-header">
-                            <h2>Today's Food</h2>
-                            <div class="daily-total">
-                                <span id="daily-calories-total">0</span> kcal
+                                <input type="time" id="food-time" class="time-input">
                             </div>
                         </div>
-                        <div id="food-entries-list" class="food-entries-list"></div>
+
+                        <div class="manual-nutrition-section">
+                            <h4>Nutrition per 100g <span class="hint">(auto-filled from search or enter manually)</span></h4>
+                            <div class="form-row nutrition-inputs">
+                                <div class="form-group">
+                                    <label for="food-calories-per-100">Kcal</label>
+                                    <input type="number" id="food-calories-per-100" placeholder="0" min="0" step="1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="food-carbs-per-100">Carbs</label>
+                                    <input type="number" id="food-carbs-per-100" placeholder="0" min="0" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="food-protein-per-100">Protein</label>
+                                    <input type="number" id="food-protein-per-100" placeholder="0" min="0" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="food-sugar-per-100">Sugar</label>
+                                    <input type="number" id="food-sugar-per-100" placeholder="0" min="0" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="food-fat-per-100">Fat</label>
+                                    <input type="number" id="food-fat-per-100" placeholder="0" min="0" step="0.1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="nutrition-preview" id="nutrition-preview">
+                            <h4>Total Nutrition</h4>
+                            <div class="nutrition-grid">
+                                <div class="nutrition-item">
+                                    <span class="nutrition-label">Calories</span>
+                                    <span class="nutrition-value"><span id="preview-calories">0</span> kcal</span>
+                                </div>
+                                <div class="nutrition-item">
+                                    <span class="nutrition-label">Carbs</span>
+                                    <span class="nutrition-value"><span id="preview-carbs">0</span>g</span>
+                                </div>
+                                <div class="nutrition-item">
+                                    <span class="nutrition-label">Protein</span>
+                                    <span class="nutrition-value"><span id="preview-protein">0</span>g</span>
+                                </div>
+                                <div class="nutrition-item">
+                                    <span class="nutrition-label">Sugar</span>
+                                    <span class="nutrition-value"><span id="preview-sugar">0</span>g</span>
+                                </div>
+                                <div class="nutrition-item">
+                                    <span class="nutrition-label">Fat</span>
+                                    <span class="nutrition-value"><span id="preview-fat">0</span>g</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="food-color-category" value="green">
+
+                        <button type="submit" class="btn-primary btn-full-width">Add Food Entry</button>
+                    </form>
+
+                    <div class="last-entry-section">
+                        <div class="section-divider"></div>
+                        <h3>Last Entry</h3>
+                        <div id="last-entry-display" class="last-entry-display">
+                            <div class="empty-state">No entries yet</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Food Log View -->
+            <section id="food-log-view" class="view">
+                <div class="food-log-container">
+                    <div class="food-log-header">
+                        <h2>Food Log</h2>
+                        <div class="sort-container">
+                            <label for="food-sort">Sort:</label>
+                            <select id="food-sort">
+                                <option value="newest">Newest</option>
+                                <option value="oldest">Oldest</option>
+                                <option value="calories">Calories</option>
+                                <option value="carbs">Carbs</option>
+                                <option value="protein">Protein</option>
+                                <option value="fat">Fat</option>
+                                <option value="sugar">Sugar</option>
+                                <option value="weight">Weight</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="food-log-list" class="food-log-list"></div>
+                    <div class="pagination">
+                        <button id="prev-page" class="page-btn">&lt;</button>
+                        <span id="page-info">Page 1 of 1</span>
+                        <button id="next-page" class="page-btn">&gt;</button>
                     </div>
                 </div>
             </section>
